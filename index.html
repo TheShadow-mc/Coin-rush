@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COIN RUSH</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d0b;color:#effff4;font-family:Arial,sans-serif;text-align:center;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;max-width:500px;margin:auto}
+h1{color:#55ff91;letter-spacing:3px}
+.panel{max-width:440px;margin:22px auto;background:#101b15;border:1px solid #244c34;border-radius:18px;padding:20px}
+.balance{font-size:28px;color:#62ff9c;font-weight:bold}
+input,button{border:0;border-radius:10px;padding:14px;font-size:16px}
+input{background:#1b2920;color:white;width:100%;margin:12px 0}
+button{background:#42e77b;color:#06130a;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.4}
+#track{height:310px;width:90px;background:#1a2b20;border:2px solid #3c8052;border-radius:14px;margin:20px auto;position:relative;overflow:hidden}
+#tile{height:35px;width:70px;position:absolute;left:8px;bottom:0;background:#65ff9a;border-radius:8px;box-shadow:0 0 20px #42ff83}
+#height{font-size:24px;color:#65ff9a;font-weight:bold}
+#message{min-height:45px;color:#d4ffe0;margin-top:15px}
+.small{color:#8fa99a;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>COIN RUSH</h1><span>◆ LIVE</span></header>
+<div class="panel" id="login">
+<h2>WELCOME</h2>
+<p>Choose your player name</p>
+<input id="nameInput" maxlength="16" placeholder="Your nickname">
+<button onclick="login()">START PLAYING</button>
+</div>
+<div id="game" style="display:none">
+<div class="panel">
+<div id="player"></div>
+<p class="small">YOUR BALANCE</p>
+<div class="balance" id="balance">1,000 COINS</div>
+<p class="small">Each round costs 100 coins</p>
+</div>
+<div class="panel">
+<h2>REACH THE TOP</h2>
+<div id="height">0%</div>
+<div id="track"><div id="tile"></div></div>
+<p class="small">Stop the tile as high as possible</p>
+<button id="play" onclick="startGame()">START ROUND · 100</button>
+<button id="stop" onclick="stopGame()" disabled>STOP</button>
+<div id="message"></div>
+</div>
+</div>
+<script>
+let data=JSON.parse(localStorage.getItem("coinrush")||"null");
+let running=false,position=0,direction=1,started=0,frame=null;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("coinrush",JSON.stringify(data));}
+function show(){
+$("player").textContent="PLAYER: "+data.name;
+$("balance").textContent=data.coins.toLocaleString()+" COINS";
+}
+function login(){
+let name=$("nameInput").value.trim();
+if(!name)return;
+data={name,coins:1000};
+save();
+$("login").style.display="none";
+$("game").style.display="block";
+show();
+}
+if(data){
+$("login").style.display="none";
+$("game").style.display="block";
+show();
+}
+function startGame(){
+if(running)return;
+if(data.coins<100){$("message").textContent="Not enough coins";return;}
+data.coins-=100;save();show();
+running=true;position=0;direction=1;started=Date.now();
+$("play").disabled=true;$("stop").disabled=false;
+$("message").textContent="The round is running...";
+move();
+}
+function move(){
+if(!running)return;
+let elapsed=(Date.now()-started)/1000;
+position+=direction*(1.1+elapsed*.055);
+if(position>=100){position=100;direction=-1;}
+if(position<=0){position=0;direction=1;}
+$("tile").style.bottom=position*2.7+"px";
+$("height").textContent=Math.round(position)+"%";
+if(elapsed>=12){finish(true);return;}
+frame=requestAnimationFrame(move);
+}
+function stopGame(){if(running)finish(false);}
+function finish(timeout){
+running=false;
+cancelAnimationFrame(frame);
+$("play").disabled=false;$("stop").disabled=true;
+if(timeout){
+$("message").textContent="TIME UP! You lost the 100 coin entry fee.";
+}else{
+let p=Math.round(position),reward=0;
+if(p>=90)reward=400;
+else if(p>=75)reward=250;
+else if(p>=60)reward=120;
+else if(p>=45)reward=40;
+data.coins+=reward;
+$("message").textContent=reward?
+"YOU WON "+reward+" COINS!":
+"Too low! No reward this round.";
+}
+save();show();
+}
+</script>
+</body>
+</html>
